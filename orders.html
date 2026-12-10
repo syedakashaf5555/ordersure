@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrderSure Dashboard</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; max-width: 900px; margin: auto; padding: 20px; color: #1e293b; }
+  h1, h2 { color: #065f46; }
+  input, select, button { box-sizing: border-box; padding: 10px; margin: 4px 0; border-radius: 8px; border: 1px solid #a7f3d0; }
+  form input { width: 100%; }
+  button { background: #065f46; color: white; cursor: pointer; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .card { border: 1px solid #d1fae5; border-radius: 12px; padding: 14px; margin: 6px 0; }
+  .card b { display: block; font-size: 26px; color: #065f46; }
+  .bar { background: #10b981; height: 12px; border-radius: 6px; }
+  .card a, .card button, .card select { margin-right: 8px; }
+</style>
+</head>
+<body>
+<a href="index.html">← Home</a>
+<h1>Dashboard</h1>
+
+<label>Month: <input type="month" id="month"></label>
+<label>Delivery charge (PKR): <input type="number" id="charge" value="250" min="0"></label>
+<div class="grid" id="stats"></div>
+
+<h2>Performance</h2>
+<div id="chart"></div>
+
+<h2>Add / Edit Order</h2>
+<form id="form">
+  <input id="name" placeholder="Customer name" required>
+  <input id="phone" placeholder="Phone (03001234567)" required>
+  <input id="address" placeholder="House, street, area, city" required>
+  <input id="product" placeholder="Product name" required>
+  <input id="amount" type="number" min="1" placeholder="Amount (PKR)" required>
+  <button>Save order</button>
+</form>
+
+<h2>Orders</h2>
+<input id="search" placeholder="Search name, phone, product">
+<select id="filter"></select>
+<div id="list"></div>
+
+<script>
+const statuses = ["Pending", "Confirmed", "Dispatched", "Delivered", "Returned", "Cancelled"];
+const $ = id => document.getElementById(id);
+const fields = ["name", "phone", "address", "product", "amount"];
+const d = new Date();
+const thisMonth = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+let editing = null;
+
+let orders = JSON.parse(localStorage.getItem("orders") || "[]").map((o, i) =>
+  ({ id: Date.now() + i, status: "Pending", month: thisMonth, ...o }));
+
+["All", "Needs attention", ...statuses].forEach(s => $("filter").add(new Option(s)));
+
+const attention = o => o.status === "Pending" && o.warnings.length > 0;
+
+function make(tag, text) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  return el;
+}
+
+function save() {
+  localStorage.setItem("orders", JSON.stringify(orders));
+  show();
+}
+
+function show() {
+  const monthly = orders.filter(o => !$("month").value || o.month === $("month").value);
+  const count = s => monthly.filter(o => o.status === s).length;
+
+  const stats = [
+    ["Total orders", monthly.length],
+    ["Needs attention", monthly.filter(attention).length],
+    ...statuses.map(s => [s, count(s)]),
+    ["Return cost (est. PKR)", count("Returned") * Number($("charge").value)]
+  ];
+  $("stats").replaceChildren(...stats.map(([label, value]) => {
+    const card = make("div", label);
+    card.className = "card";
+    card.append(make("b", value));
+    return card;
+  }));
+
+  $("chart").replaceChildren(...statuses.map(s => {
+    const row = make("div", `${s}: ${count(s)}`);
+    const bar = make("div", "");
+    bar.className = "bar";
+    bar.style.width = (monthly.length ? count(s) / monthly.length * 100 : 0) + "%";
+    row.append(bar);
+    return row;
+  }));
+
+  const q = $("search").value.toLowerCase();
+  const f = $("filter").value;
+  const found = monthly.filter(o =>
+    `${o.name} ${o.phone} ${o.product}`.toLowerCase().includes(q) &&
+    (f === "All" || (f === "Needs attention" ? attention(o) : o.status === f)));
+
+  $("list").replaceChildren(...found.map(o => {
+    const card = make("div", "");
+    card.className = "card";
+
+    const status = document.createElement("select");
+    statuses.forEach(s => status.add(new Option(s)));
+    status.value = o.status;
+    status.onchange = () => { o.status = status.value; save(); };
+
+    const edit = make("button", "Edit");
+    edit.onclick = () => {
+      editing = o.id;
+      fields.forEach(k => $(k).value = o[k]);
+      $("form").scrollIntoView();
+    };
+
+    const del = make("button", "Delete");
+    del.onclick = () => {
+      if (confirm("Delete this order?")) {
+        orders = orders.filter(x => x.id !== o.id);
+        if (editing === o.id) { editing = null; $("form").reset(); }
+        save();
+      }
+    };
+
+    card.append(
+      make("p", `${o.name} | ${o.phone} | ${o.product} | PKR ${o.amount}`),
+      make("p", o.address),
+      make("p", o.warnings.length ? "⚠️ " + o.warnings.join(", ") : "✅ Basic checks passed"),
+      status, edit, del
+    );
+
+    if (/^03\d{9}$/.test(o.phone)) {
+      const wa = make("a", "Open WhatsApp");
+      const msg = `Assalam o Alaikum ${o.name}, please confirm your order: ${o.product}, PKR ${o.amount}, address: ${o.address}`;
+      wa.href = `https://wa.me/92${o.phone.slice(1)}?text=${encodeURIComponent(msg)}`;
+      wa.target = "_blank";
+      card.append(wa);
+    }
+    return card;
+  }));
+
+  if (!found.length) $("list").textContent = "No orders found.";
+}
+
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const data = {};
+  fields.forEach(k => data[k] = $(k).value.trim());
+  data.phone = data.phone.replace(/[\s-]/g, "").replace(/^\+92/, "0");
+
+  data.warnings = [];
+  if (!/^03\d{9}$/.test(data.phone)) data.warnings.push("Check phone number");
+  if (data.address.length < 20) data.warnings.push("Address may be incomplete");
+  if (orders.some(o => o.id !== editing && o.phone === data.phone &&
+      o.product.toLowerCase() === data.product.toLowerCase()))
+    data.warnings.push("Possible duplicate");
+
+  if (editing) Object.assign(orders.find(o => o.id === editing), data);
+  else orders.push({ id: Date.now(), status: "Pending", month: thisMonth, ...data });
+
+  editing = null;
+  e.target.reset();
+  save();
+};
+
+["month", "charge", "search", "filter"].forEach(id => $(id).oninput = show);
+save();
+</script>
+</body>
+</html>

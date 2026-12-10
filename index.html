@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrderSure | Every Order. Verified.</title>
+<style>
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #1e293b; }
+  nav { display: flex; justify-content: space-between; padding: 18px 6%; }
+  nav a { margin-left: 16px; color: #065f46; text-decoration: none; }
+  .logo { font-size: 24px; font-weight: bold; color: #065f46; }
+  header, footer { background: #022c22; color: white; text-align: center; padding: 80px 20px; }
+  header h1 { font-size: 44px; margin: 0; }
+  .btn { display: inline-block; margin-top: 20px; padding: 12px 28px; border-radius: 30px; background: #34d399; color: #022c22; font-weight: bold; text-decoration: none; }
+  section { padding: 50px 6%; text-align: center; }
+  h2 { color: #022c22; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px; }
+  .card { border: 1px solid #d1fae5; border-radius: 16px; padding: 22px; transition: 0.3s; }
+  .card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px #0001; }
+  .price { font-size: 28px; font-weight: bold; color: #065f46; }
+  footer { padding: 25px; }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="logo">OrderSure</span>
+  <div><a href="#how">How it works</a><a href="#pricing">Pricing</a></div>
+  <a href="orders.html">Orders</a>
+</nav>
+
+<header>
+  <h1>Every Order. Verified.</h1>
+  <p>Check Cash-on-Delivery orders before dispatch.</p>
+  <a class="btn" href="#how">See how it works</a>
+</header>
+
+<section>
+  <h2>Returned parcels cost money</h2>
+  <p>Fake orders, wrong numbers and incomplete addresses cause delivery losses.</p>
+</section>
+
+<section id="how">
+  <h2>How it works</h2>
+  <div class="grid">
+    <div class="card"><h3>1. Add order</h3><p>Enter customer and order details.</p></div>
+    <div class="card"><h3>2. Check order</h3><p>Check phone, address and duplicates.</p></div>
+    <div class="card"><h3>3. Decide</h3><p>Dispatch or hold the parcel.</p></div>
+  </div>
+</section>
+
+<section id="pricing">
+  <h2>Planned pricing</h2>
+  <div class="grid">
+    <div class="card"><h3>Starter</h3><p class="price">PKR 1,499</p><p>150 orders / month</p></div>
+    <div class="card"><h3>Growth</h3><p class="price">PKR 3,499</p><p>500 orders / month</p></div>
+    <div class="card"><h3>Business</h3><p class="price">PKR 7,999</p><p>1,200 orders / month</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Testimonial</h2>
+  <p>"Checking orders before packing saves me time."</p>
+  <small>Demo content, not a real customer</small>
+</section>
+
+<footer>© 2026 OrderSure</footer>
+</body>
+</html>
